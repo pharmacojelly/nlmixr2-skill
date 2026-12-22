@@ -38,6 +38,22 @@ An [Agent Skills](https://agentskills.io/) skill for writing, fitting, diagnosin
 
 ## Installation
 
+### Recommended (via `skills` CLI)
+
+Install into your project with [`npx skills`](https://github.com/vercel-labs/skills):
+
+```sh
+npx skills add pharmacojelly/nlmixr2-skill
+```
+
+Install globally across supported agents:
+
+```sh
+npx skills add pharmacojelly/nlmixr2-skill -g
+```
+
+### Manual Installation
+
 Copy or symlink this repository into your agent's skills directory as `nlmixr2/`:
 
 - **Global (Antigravity / Codex / multi-agent)**: `~/.agents/skills/nlmixr2/`
