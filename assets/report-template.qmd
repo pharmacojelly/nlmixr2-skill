@@ -1,0 +1,80 @@
+---
+title: "nlmixr2 Model Report"
+format: html
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+suppressPackageStartupMessages({
+  library(nlmixr2)
+  library(nlmixr2plot)
+  library(nlmixr2extra)
+  library(nlmixr2save)
+})
+
+options(nlmixr2save.dir = "cache")
+dir.create("cache", showWarnings = FALSE)
+
+source("../scripts/extract_omega_rse.R")
+pk_data <- read.csv("example_pk.csv")
+
+one.cmt <- function() {
+  ini({
+    tka <- log(1.1); label("log Ka (1/h)")
+    tcl <- log(3.0); label("log CL (L/h)")
+    tv  <- log(30);  label("log V (L)")
+    covWtCl <- 0.75; label("WT power on CL")
+    eta.ka ~ 0.1
+    eta.cl ~ 0.1
+    eta.v  ~ 0.1
+    prop.sd <- 0.1;  label("Proportional error")
+    add.sd  <- 0.05; label("Additive error (mg/L)")
+  })
+  model({
+    ka <- exp(tka + eta.ka)
+    cl <- exp(tcl + eta.cl + covWtCl * log(WT / 70))
+    v  <- exp(tv  + eta.v)
+    linCmt() ~ prop(prop.sd) + add(add.sd)
+  })
+}
+
+fit := nlmixr2(one.cmt, pk_data, est = "focei", control = foceiControl(print = 0))
+```
+
+## Model structure
+
+```{r}
+if (exists("modelDiagram", envir = asNamespace("nlmixr2plot"), inherits = FALSE)) {
+  nlmixr2plot::modelDiagram(fit, engine = "ggplot2", labels = TRUE)
+}
+```
+
+```{r}
+fit
+```
+
+## Parameter estimates
+
+### Fixed effects
+
+```{r}
+knitr::kable(fit$parFixedDf, digits = 3)
+```
+
+### Random effects (Omega, full covariance)
+
+```{r}
+knitr::kable(extract_omega_rse(fit), digits = 4, row.names = FALSE)
+```
+
+## Objective function
+
+```{r}
+obj_tbl <- fit$objDf
+obj_tbl$CovMethod <- fit$covMethod
+knitr::kable(obj_tbl, digits = 3)
+```

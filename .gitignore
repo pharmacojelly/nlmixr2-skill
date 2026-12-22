@@ -1,0 +1,19 @@
+# nlmixr2save cache & archives
+cache/
+*.zip
+*.rds
+
+# Rendered reports & Quarto build artifacts
+*.html
+*_files/
+.quarto/
+
+# R session & project artifacts
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# OS files
+.DS_Store
+Thumbs.db
