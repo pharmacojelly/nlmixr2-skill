@@ -91,7 +91,7 @@ cat(knitr::knit_print(rxode2::rxode2(two.cmt)))
 
 ## Multi-Format Reports (Word / PDF — Only When Requested)
 
-> The skill's default report is a single Quarto `.qmd` rendered to HTML (`references/reporting.md` and `assets/report-template.qmd`). Use the Word/PDF recipe below only when the user explicitly requests `.docx` or `.pdf`.
+> The skill's default report is a single Quarto `.qmd` rendered to HTML (`SKILL.md` and `assets/report-template.qmd`). Use the Word/PDF recipe below only when the user explicitly requests `.docx` or `.pdf`.
 
 Two details keep one source working across HTML, PDF, and Word:
 - **Equations**: Pandoc drops bare `\begin{align*}` in `.docx`. Wrapping as `$$\begin{aligned} ... \end{aligned}$$` produces native editable Word equations; stripping unescaped `&` prevents Word/LibreOffice alignment garbling.

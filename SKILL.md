@@ -18,59 +18,62 @@ compatibility: >-
 
 # nlmixr2: model specification, fitting, diagnostics, and reporting
 
-Scope: writing and fitting `nlmixr2` models in R, plus six companion references in `references/` and reusable scripts and templates in `scripts/` and `assets/`. Out of scope (defer to https://nlmixr2.org/): full BLQ/censoring likelihoods beyond `vpcCens()`, automated covariate search, and NONMEM-to-nlmixr2 conversion. If asked for something out of scope, share what you know and state that it is outside this skill.
+Scope: writing and fitting `nlmixr2` models in R, plus four on-demand references in `references/` and reusable scripts/templates in `scripts/` and `assets/`. Out of scope (defer to https://nlmixr2.org/): full BLQ/censoring likelihoods beyond `vpcCens()`, automated covariate search, and NONMEM-to-nlmixr2 conversion. If asked for something out of scope, share what you know and state that it is outside this skill.
 
 Target versions: tested with `nlmixr2 7.0.1`, `nlmixr2est 7.2.1`, `nlmixr2plot 5.2.1`, `nlmixr2extra 5.0+`, `nlmixr2save 0.2.1`, and `rxode2 5.1.8` on R 4.5. `nlmixr2()` and `nlmixr()` are interchangeable aliases; prefer `nlmixr2()`.
 
 ## Bundled resources
 
-Read only the reference file needed for the current subtask. Source or copy scripts and templates directly instead of retyping them:
+Standard fitting and HTML reporting require only `SKILL.md` and `assets/report-template.qmd`. Read `references/` files **only when needed** for advanced options or alternative formats. Source or copy scripts and templates directly instead of retyping them:
 
-| Path | Purpose |
-|------|---------|
-| `references/covariance.md` | 7.0 full covariance step, `$parFixedDf`, `$cov`, `$cor`, `covMethod`, `setCov()`, full Omega table. |
-| `references/nlmixr2save.md` | `saveFit()`/`loadFit()`, `:=` caching, `nlmixr2saveShare()`, closure workaround for `rxSolve(fit)` / `vpcSim(fit)`. |
-| `references/model-diagrams-equations.md` | `modelDiagram()`/`modelGraph()`, `knit_print()` LaTeX equations, Word/PDF/`nlmixr2rpt` recipes. |
-| `references/vpc.md` | `vpcPlot()`/`vpcSim()`, `vpc` vs `tidyvpc` engines, `vpcPlotTad`, `vpcCens`, simulation caching. |
-| `references/gof.md` | 2x3 equal-sized GOF layout rules and multi-dose automatic coloring. |
-| `references/reporting.md` | Default Quarto `.qmd` to HTML reporting specification and render commands. |
+| Path | When to use |
+|------|-------------|
+| `assets/report-template.qmd` | Single source of truth for the default 9-section Quarto HTML report. |
+| `assets/example_pk.csv` | Synthetic NONMEM-format 1-cmt oral PK dataset (24 subjects, 100/300 mg, `WT`). |
 | `scripts/extract_omega_rse.R` | `extract_omega_rse(fit)`: full Omega table (`Estimate`, `BSV(CV%)`, `SE`, `%RSE`, `Shrink(SD)%`). |
 | `scripts/gof_plot.R` | `build_gof_plot()`: 2x3 equal-sized GOF figure with automatic multi-dose `DOSE` coloring. |
 | `scripts/report_tables.R` | `summarize_dataset()`, `summarize_run()`, `extract_high_cor()`, `summarize_provenance()`. |
 | `scripts/diagnostic_plots.R` | `build_eta_dist_plot()`, `build_eta_cov_plot()`, `build_indiv_fits_plot()`. |
 | `scripts/generate_example_data.R` | Reproducible base-R generator for `assets/example_pk.csv`. |
-| `assets/example_pk.csv` | Synthetic NONMEM-format 1-cmt oral PK dataset (24 subjects, 100/300 mg, `WT` covariate). |
-| `assets/report-template.qmd` | Standard Quarto HTML report template with all nine default sections. |
+| `references/covariance.md` | On demand: `setCov("sa"/"imp")`, `foceiControl()`/`rsControl()` covariance tuning, accessors. |
+| `references/nlmixr2save.md` | On demand: `saveFit()`/`loadFit()`/`nlmixr2saveShare()`, cache options, hash troubleshooting. |
+| `references/vpc.md` | On demand: `vpcPlotTad()`, `vpcCens()`, full `vpcPlot()` argument table, `tidyvpc` edge cases. |
+| `references/model-diagrams-equations.md` | On demand: `modelDiagram()` engines/`modelGraph()`, Word/PDF Pandoc fix-up, `nlmixr2rpt`. |
 
 ## Default workflow (fitting and reporting)
 
 Apply all four defaults when running fits, simulations, or delivering analysis results unless the user overrides them. Skip caching, archiving, and `.qmd` reporting when the user only asks a syntax question or wants a short code snippet.
 
-1. Cache every fit and simulation with `:=` in a dedicated `cache/` folder.
+1. **Cache every fit and simulation with `:=` in `cache/`**:
    ```r
    library(nlmixr2save)
    options(nlmixr2save.dir = "cache")
    dir.create("cache", showWarnings = FALSE)
 
-   # Keep DOSE in the fit table whenever the dataset has multiple dose cohorts
+   # Keep DOSE whenever multiple dose cohorts exist so GOF/diagnostics color by dose
    fit := nlmixr2(
      one.cmt, pk_data, est = "focei",
      control = foceiControl(print = 0),
      table = tableControl(keep = "DOSE")
    )
 
-   # Keep `fit` out of cached simulation arguments (fit environments hash unstably)
-   mySim <- function(nStud) rxSolve(fit, nStud = nStud)
-   saveFitRandom("mySim")
-   sim := mySim(10)
+   # Capture `fit` in a closure for simulations (fit environments hash unstably across sessions)
+   myVpcSim <- function(n, pred = TRUE) vpcSim(fit, n = n, pred = pred)
+   saveFitRandom("myVpcSim")
+   set.seed(1009)
+   vpc_sim := myVpcSim(500, pred = TRUE)   # pred = TRUE required for pred_corr = TRUE
    ```
-   `:=` must see the estimation or simulation call directly (never wrap it in `suppressMessages(...)`). Use `<-` only for cheap previews like `nlmixr2(model_fn)`. See `references/nlmixr2save.md`.
+   `:=` must see the estimation or simulation call directly (never wrap it in `suppressMessages(...)`). Use `<-` only for cheap previews like `nlmixr2(model_fn)`. Invalidate `cache/vpc_sim.rds` if `fit` changes.
 
-2. Archive kept fits with `nlmixr2save`. Call `saveFit(fit)` to save portable text and CSV `.zip` archives, `loadFit()` to restore a working fit, and `nlmixr2saveShare()` to share without subject data.
+2. **Archive kept fits with `nlmixr2save`**: call `saveFit(fit)` for portable text/CSV `.zip` archives, `loadFit()` to restore a working fit, and `nlmixr2saveShare()` to strip subject data.
 
-3. Compute and report full-covariance `SE` and `%RSE` for every parameter. Keep `covFull = TRUE` (default) so `fit$cov` covers structural thetas, residual-error SDs, and Omega. Report fixed effects from `fit$parFixedDf`, the full random-effects table (`Estimate`, `BSV(CV%)`, `SE`, `%RSE`, `Shrink(SD)%`) from `scripts/extract_omega_rse.R`, and high parameter correlations (`|r| > 0.7`) from `extract_high_cor(fit)`. Missing RSEs are expected for `fix()`ed, IOV, and mixture-probability parameters; note them and continue. See `references/covariance.md`.
+3. **Report full-covariance `SE` and `%RSE` for every parameter**: keep `covFull = TRUE` (default) so `fit$cov` covers structural thetas, residual-error SDs, and Omega. Report `fit$parFixedDf`, `extract_omega_rse(fit)`, and `extract_high_cor(fit, 0.7)`. Expected `NA` RSEs (`fix()`, IOV, mixture probability) are not failures — note them and continue.
 
-4. Report via one Quarto `.qmd` rendered to HTML. Start from `assets/report-template.qmd` and render with `quarto render report.qmd --to html` (or `quarto::quarto_render("report.qmd")`). Keep `echo: false`, `warning: false`, and `message: false` so no R code or console messages leak into HTML. Include headings, figures, and tables only, with no subjective interpretation or filler prose. Default sections: dataset and run summary, model structure, parameter estimates (fixed effects, full Omega table, high correlations), objective function, 2x3 GOF diagnostics (colored by `DOSE` when multiple doses exist), cached `tidyvpc` VPC/pcVPC, ETA diagnostics, individual fits, and reproducibility provenance. See `references/reporting.md`.
+4. **Render one Quarto `.qmd` to HTML**: start from `assets/report-template.qmd` (which implements all 9 default sections) and run `quarto render report.qmd --to html` (or `quarto::quarto_render("report.qmd")`).
+   - YAML options: `format: html`, `echo: false`, `warning: false`, `message: false`; put setup/fitting/caching inside `#| include: false`.
+   - Headings, figures, and tables only — no subjective interpretation, conclusions, or filler prose. Omit inapplicable subsections (e.g., no covariates) without filler text.
+   - **GOF gotchas**: use `scripts/gof_plot.R` (`build_gof_plot(..., group_col = "auto")`, recommended export `10.8 x 7.6`). For SAEM or estimators without `CWRES`, run `fit <- addCwres(fit)` once. If building custom patchwork GOF panels, use `aspect.ratio = 1` + `coord_cartesian()`, never `coord_equal()` (which breaks equal column widths).
+   - **VPC gotchas**: use `method = "tidyvpc"` (reuses `vpc_sim` for both VPC and `pred_corr = TRUE`). `tidyvpc` does not support `bins = "time"` — use `"jenks"` (default), `"ntile"`, `"equal"`, `"pretty"`, or numeric breakpoints.
 
 ## Model anatomy
 
