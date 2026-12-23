@@ -2,12 +2,12 @@
 
 Reference for visual predictive checks in `nlmixr2`. `nlmixr2plot` ships two VPC engines selected with `method =`:
 
-- `"vpc"` — the `vpc` package (default when installed).
-- `"tidyvpc"` — the `tidyvpc` package (fallback when `vpc` is not installed; recommended for reliability on newer package versions).
+- `"vpc"`: the `vpc` package (default when installed).
+- `"tidyvpc"`: the `tidyvpc` package (default in this skill's Quarto report template; recommended for reliability on newer package versions).
 
-Both engines return a `ggplot` object and accept the same core arguments. Verified with `nlmixr2plot 5.2.0`, `vpc 1.2.2`, `tidyvpc 1.6.0`.
+Both engines return a `ggplot` object and accept the same core arguments. Tested with `nlmixr2plot 5.2.1`, `vpc 1.2.2`, and `tidyvpc 1.6.0`.
 
-## Basic Usage
+## Basic usage
 
 ```r
 library(nlmixr2plot)
@@ -19,7 +19,7 @@ vpcPlot(fit, method = "tidyvpc", pred_corr = TRUE)    # prediction-corrected VPC
 
 Because both return `ggplot` objects, add themes with `+` and export with `ggplot2::ggsave()`.
 
-## Time-After-Dose and Censored VPCs
+## Time-after-dose and censored VPCs
 
 ```r
 vpcPlotTad(fit, method = "tidyvpc")   # x = time after dose
@@ -29,7 +29,7 @@ vpcCensTad(fit, method = "tidyvpc")   # censored VPC, x = tad
 
 `vpcCens*` use `lloq`/`uloq` (defaulting to `fit$dataLloq` / `fit$dataUloq`) and `cens = TRUE`.
 
-## Key Arguments
+## Key arguments
 
 | Argument | Default | Meaning |
 |----------|---------|---------|
@@ -57,9 +57,9 @@ vpcCensTad(fit, method = "tidyvpc")   # censored VPC, x = tad
 
 Extra `...` arguments pass through to `rxSolve()` (e.g., solver options, `nSub`, `nStud`).
 
-## Reusing and Caching Simulations
+## Reusing and caching simulations (default in reports)
 
-Pass a `vpcSim()` object as `fit` so tweaking plot aesthetics does not re-run simulations. Cache `vpcSim()` with `:=` using a closure wrapper (keeping `fit` out of the cache key; see `references/nlmixr2save.md`):
+Pass a `vpcSim()` object as `fit` so plotting both VPC and pcVPC (or tweaking plot aesthetics) reuses one simulation. Cache `vpcSim()` with `:=` in `cache/` using a closure wrapper so `fit` stays out of the cache key (see `references/nlmixr2save.md`):
 
 ```r
 library(nlmixr2save)
@@ -70,14 +70,14 @@ myVpcSim <- function(n, pred = TRUE) vpcSim(fit, n = n, pred = pred)
 saveFitRandom("myVpcSim")
 
 set.seed(1009)
-sim := myVpcSim(500, pred = TRUE)                     # pred = TRUE required for pred_corr
-vpcPlot(sim, method = "tidyvpc")
-vpcPlot(sim, method = "tidyvpc", pred_corr = TRUE)
+vpc_sim := myVpcSim(500, pred = TRUE)                 # pred = TRUE required for pred_corr
+vpcPlot(vpc_sim, method = "tidyvpc")
+vpcPlot(vpc_sim, method = "tidyvpc", pred_corr = TRUE)
 ```
 
 For `pred_corr = TRUE`, pass the same `...` given to `vpcSim()`. Supplying both a `vpcSim` object and `n` warns that `n` is ignored.
 
-## `tidyvpc`-Specific Behavior (`nlmixr2plot >= 5.2.0`)
+## `tidyvpc`-specific behavior (`nlmixr2plot >= 5.2.0`)
 
 - Confidence-band width is `ci[2] - ci[1]` (`c(0.05, 0.95)` = 90% band).
 - A supplied `vpcSim()` object is reused rather than re-simulated.
@@ -86,10 +86,10 @@ For `pred_corr = TRUE`, pass the same `...` given to `vpcSim()`. Supplying both 
 - With `data =` on a non-normal endpoint, supply a numeric `CMT` column.
 - `pred_corr = TRUE` with a supplied simulation requires `vpcSim(..., pred = TRUE)`.
 
-## Practical Notes
+## Practical notes
 
 - The `vpc` engine prints `No software packages matched for filtering values, not filtering` (harmless; `tidyvpc` does not).
-- `bins = "jenks"` can be unstable with sparse observations; `bins = "time"` or explicit numeric breakpoints is more predictable for reporting.
+- `bins = "jenks"` (default) works in both engines. For `method = "tidyvpc"`, use `"jenks"`, `"ntile"`, `"equal"`, `"pretty"`, or explicit numeric breakpoints (`bins = "time"` is supported by the `vpc` engine only).
 - `vpcdb = TRUE` lets you inspect binning before publishing.
 
 ## References

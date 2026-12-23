@@ -1,33 +1,47 @@
-# Reporting (Default: Quarto `.qmd` -> HTML)
+# Reporting (default: Quarto `.qmd` to HTML)
 
-Default reporting format for `nlmixr2` results: **one Quarto document (`report.qmd`) rendered to HTML**, containing the model structure, full-covariance parameter estimates (fixed effects + Omega), and objective function — **no conclusions, no interpretation, no filler prose**.
+Default reporting format for `nlmixr2` results: one Quarto document (`report.qmd`) rendered to HTML, containing only headings, figures, and tables. Do not add subjective interpretation, conclusions, or filler prose.
 
-Start by copying `assets/report-template.qmd`.
+Start from `assets/report-template.qmd`.
 
-## Required Sections (and Nothing Else)
+## Required sections
 
-1. **Model structure**: `modelDiagram(fit, engine = "ggplot2", labels = TRUE)` + aligned LaTeX equations (`fit`).
-2. **Parameter estimates**:
+Include all nine sections below in the default report:
+
+1. `## Dataset and run summary`
+   - `summarize_dataset(data, cov_cols, dose_col)` (`scripts/report_tables.R`): `N_sub`, `N_obs`, per-dose subject and observation counts, BLQ count and percentage (when `CENS` exists), and continuous covariate summaries (median `[min, max]`).
+   - `summarize_run(fit)`: estimator, `fit$message`, `fit$covMethod`, and `fit$runInfo` warnings.
+2. `## Model structure`
+   - `modelDiagram(fit, engine = "ggplot2", labels = TRUE)` and aligned LaTeX equations (`fit`).
+3. `## Parameter estimates`
    - Fixed effects (including residual-error SDs): `knitr::kable(fit$parFixedDf, digits = 3)`.
-   - Random effects (Omega full-covariance `SE` and `%RSE`): `knitr::kable(extract_omega_rse(fit), digits = 4, row.names = FALSE)` via `scripts/extract_omega_rse.R`.
-3. **Objective function**: `fit$objDf` with `fit$covMethod` appended (`OBJF`, `AIC`, `BIC`, `Log-likelihood`, condition numbers, covariance method).
-4. **Optional (only when explicitly requested)**:
-   - `# GOF Diagnostics` using `scripts/gof_plot.R` (`references/gof.md`).
-   - `# VPC` using `vpcPlot(fit, method = "tidyvpc")` (`references/vpc.md`).
+   - Random effects (Omega, full covariance): `knitr::kable(extract_omega_rse(fit), digits = 4, row.names = FALSE)` from `scripts/extract_omega_rse.R` (`Parameter`, `Scale`, `Estimate`, `BSV(CV%)`, `SE`, `%RSE`, `Shrink(SD)%`).
+   - High parameter correlations (`|r| > 0.7`): `knitr::kable(extract_high_cor(fit, threshold = 0.7), digits = 3, row.names = FALSE)` from `scripts/report_tables.R`.
+4. `## Objective function`
+   - `fit$objDf` with `fit$covMethod` appended (`OBJF`, `AIC`, `BIC`, `Log-likelihood`, condition numbers, `CovMethod`).
+5. `## GOF diagnostics`
+   - 2x3 equal-sized GOF plot from `scripts/gof_plot.R` (`build_gof_plot(fit, ..., group_col = "auto")`). For multi-dose datasets, keep `DOSE` via `table = tableControl(keep = "DOSE")` so panels are colored by dose; single-dose datasets stay ungrouped.
+6. `## Visual predictive checks`
+   - Standard VPC and prediction-corrected VPC (`pred_corr = TRUE`) using `method = "tidyvpc"`, with `vpcSim(fit, n = 500, pred = TRUE)` cached in `cache/` via a closure registered with `saveFitRandom()` and `:=`.
+7. `## ETA diagnostics`
+   - `build_eta_dist_plot(fit)` and `build_eta_cov_plot(fit, cov_cols, dose_col)` from `scripts/diagnostic_plots.R`.
+8. `## Individual fits`
+   - `build_indiv_fits_plot(fit, n_per_dose = 3L, n_outliers = 2L, dose_col = "DOSE")` from `scripts/diagnostic_plots.R` (representative subjects across dose cohorts plus top `|CWRES|` outliers).
+9. `## Reproducibility`
+   - Compact one-row provenance table from `summarize_provenance(data_file)`: render timestamp, input data filename, R version, and `nlmixr2`, `nlmixr2est`, `nlmixr2plot`, `nlmixr2save`, and `rxode2` versions.
 
-If a section has nothing to report, omit it. Never fill sections with prose.
+If a subsection truly does not apply (for example, no covariates or dose cohorts for `build_eta_cov_plot()`), omit that figure without adding filler text.
 
 ## Rules
 
-- Format: `.qmd` with `format: html` (only render `.docx` / `.pdf` if explicitly requested; see `references/model-diagrams-equations.md`).
-- Chunk options: `echo: false`, `warning: false`, `message: false`.
-- Cache fits in a dedicated `cache/` folder (`options(nlmixr2save.dir = "cache")` + `:=`).
-- **No prose paragraphs, no "the model fitted well", no recommendations, no discussion.** Headings, figures, and tables only.
-- Do not add unrequested analyses.
+- Format: `.qmd` with `format: html` (only render `.docx` or `.pdf` when explicitly requested; see `references/model-diagrams-equations.md`).
+- Chunk options in YAML: `echo: false`, `warning: false`, `message: false`. Put setup, fitting, and caching inside a chunk with `#| include: false` so HTML never leaks R code blocks or `parameter labels from comments...` console notices.
+- Cache fits and VPC simulations in `cache/` (`options(nlmixr2save.dir = "cache")` + `:=`).
+- No prose paragraphs, no "the model fitted well", no recommendations, and no discussion. Only add interpretation when the user explicitly asks for it.
 
 ## Template
 
-The verified, ready-to-run template lives at `assets/report-template.qmd` (pre-wired to `assets/example_pk.csv` and `scripts/extract_omega_rse.R`). Copy and adapt it for each analysis.
+The ready-to-run template lives at `assets/report-template.qmd` (wired to `assets/example_pk.csv` and the four helper scripts in `scripts/`). Copy and adapt it for each analysis.
 
 ## Rendering
 
@@ -39,10 +53,7 @@ quarto render report.qmd --to html
 quarto::quarto_render("report.qmd")
 ```
 
-Verified with Quarto CLI 1.9+: produces `report.html` with embedded PNG diagram, MathJax equations, and `kable` tables.
-
 ## Notes
 
-- Equations render natively in HTML via MathJax; the `align*` -> `aligned` / drop-`&` wrapper is **only** needed for Word (`.docx`) — see `references/model-diagrams-equations.md`.
-- Tables default to `knitr::kable(..., digits = 3)`; use `flextable` or `gt` only if requested.
-- Add interpretation or conclusions only when the user explicitly asks for them.
+- Equations render natively in HTML via MathJax. The `align*` to `aligned` / drop-`&` fix-up is only needed for Word (`.docx`); see `references/model-diagrams-equations.md`.
+- Tables default to `knitr::kable(...)`. Use `flextable` or `gt` only when requested.

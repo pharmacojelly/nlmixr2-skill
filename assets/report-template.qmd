@@ -14,13 +14,19 @@ suppressPackageStartupMessages({
   library(nlmixr2plot)
   library(nlmixr2extra)
   library(nlmixr2save)
+  library(ggplot2)
 })
 
 options(nlmixr2save.dir = "cache")
 dir.create("cache", showWarnings = FALSE)
 
 source("../scripts/extract_omega_rse.R")
-pk_data <- read.csv("example_pk.csv")
+source("../scripts/gof_plot.R")
+source("../scripts/report_tables.R")
+source("../scripts/diagnostic_plots.R")
+
+data_file <- "example_pk.csv"
+pk_data <- read.csv(data_file)
 
 one.cmt <- function() {
   ini({
@@ -42,15 +48,38 @@ one.cmt <- function() {
   })
 }
 
-fit := nlmixr2(one.cmt, pk_data, est = "focei", control = foceiControl(print = 0))
+# Keep DOSE when multiple dose cohorts exist so GOF and diagnostics stratify by dose
+fit := nlmixr2(
+  one.cmt, pk_data, est = "focei",
+  control = foceiControl(print = 0),
+  table = tableControl(keep = "DOSE")
+)
+
+# Cache VPC simulations via closure so `fit` stays out of the cache key
+myVpcSim <- function(n, pred = TRUE) vpcSim(fit, n = n, pred = pred)
+saveFitRandom("myVpcSim")
+set.seed(1009)
+vpc_sim := myVpcSim(500, pred = TRUE)
+```
+
+## Dataset and run summary
+
+### Dataset summary
+
+```{r}
+knitr::kable(summarize_dataset(pk_data, cov_cols = c("WT"), dose_col = "DOSE"), row.names = FALSE)
+```
+
+### Run summary
+
+```{r}
+knitr::kable(summarize_run(fit), row.names = FALSE)
 ```
 
 ## Model structure
 
 ```{r}
-if (exists("modelDiagram", envir = asNamespace("nlmixr2plot"), inherits = FALSE)) {
-  nlmixr2plot::modelDiagram(fit, engine = "ggplot2", labels = TRUE)
-}
+modelDiagram(fit, engine = "ggplot2", labels = TRUE)
 ```
 
 ```{r}
@@ -71,10 +100,85 @@ knitr::kable(fit$parFixedDf, digits = 3)
 knitr::kable(extract_omega_rse(fit), digits = 4, row.names = FALSE)
 ```
 
+### High parameter correlations (|r| > 0.7)
+
+```{r}
+knitr::kable(extract_high_cor(fit, threshold = 0.7), digits = 3, row.names = FALSE)
+```
+
 ## Objective function
 
 ```{r}
 obj_tbl <- fit$objDf
 obj_tbl$CovMethod <- fit$covMethod
 knitr::kable(obj_tbl, digits = 3)
+```
+
+## GOF diagnostics
+
+```{r}
+#| fig-width: 10.8
+#| fig-height: 7.6
+build_gof_plot(
+  df        = fit,
+  title_txt = "One-Compartment Oral PK - GOF",
+  group_col = "auto",
+  xlab_time = "Time (h)",
+  dv_unit   = "mg/L"
+)
+```
+
+## Visual predictive checks
+
+```{r}
+#| fig-width: 10.5
+#| fig-height: 4.5
+p_vpc <- vpcPlot(vpc_sim, method = "tidyvpc",
+                 xlab = "Time (h)", ylab = "Concentration (mg/L)",
+                 title = "VPC")
+p_pcvpc <- vpcPlot(vpc_sim, method = "tidyvpc", pred_corr = TRUE,
+                   xlab = "Time (h)", ylab = "Prediction-Corrected Concentration (mg/L)",
+                   title = "pcVPC")
+if (requireNamespace("patchwork", quietly = TRUE)) {
+  p_vpc | p_pcvpc
+} else {
+  print(p_vpc)
+  print(p_pcvpc)
+}
+```
+
+## ETA diagnostics
+
+```{r}
+#| fig-width: 9.5
+#| fig-height: 3.6
+build_eta_dist_plot(fit)
+```
+
+```{r}
+#| fig-width: 9.5
+#| fig-height: 6.5
+p_eta_cov <- build_eta_cov_plot(fit, cov_cols = c("WT"), dose_col = "DOSE")
+if (!is.null(p_eta_cov)) p_eta_cov
+```
+
+## Individual fits
+
+```{r}
+#| fig-width: 10.5
+#| fig-height: 6.5
+build_indiv_fits_plot(
+  fit,
+  n_per_dose = 3L,
+  n_outliers = 2L,
+  dose_col   = "DOSE",
+  xlab_time  = "Time (h)",
+  dv_unit    = "mg/L"
+)
+```
+
+## Reproducibility
+
+```{r}
+knitr::kable(summarize_provenance(data_file), row.names = FALSE)
 ```

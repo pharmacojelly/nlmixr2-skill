@@ -3,6 +3,8 @@
 # Uses aspect.ratio = 1 + coord_cartesian() (never coord_equal()) so columns 1-2
 # stay identical in size to column 3 under patchwork, and straight linear trend
 # lines (method = "lm", se = FALSE) instead of oscillating LOESS curves.
+# With group_col = "auto" (default), multi-dose datasets are colored by DOSE
+# automatically and single-dose datasets stay ungrouped.
 
 library(ggplot2)
 
@@ -14,7 +16,12 @@ theme_gof <- theme_bw(base_size = 10.5) +
     aspect.ratio = 1
   )
 
-build_gof_plot <- function(df, title_txt, group_col = NULL, pal = NULL,
+.gof_default_palette <- c(
+  "#0072B2", "#009E73", "#E69F00", "#CC79A7",
+  "#56B4E9", "#D55E00", "#7F7F7F", "#000000"
+)
+
+build_gof_plot <- function(df, title_txt, group_col = "auto", pal = NULL,
                            time_col = "TIME", xlab_time = "Time",
                            dv_unit = "", trend_col = "#CC0000") {
   df <- as.data.frame(df)
@@ -39,6 +46,14 @@ build_gof_plot <- function(df, title_txt, group_col = NULL, pal = NULL,
     )
   }
 
+  if (identical(group_col, "auto")) {
+    if ("DOSE" %in% names(df) && length(unique(stats::na.omit(df$DOSE))) > 1L) {
+      group_col <- "DOSE"
+    } else {
+      group_col <- NULL
+    }
+  }
+
   if (!is.null(group_col)) {
     if (!(group_col %in% names(df))) {
       stop(
@@ -49,8 +64,18 @@ build_gof_plot <- function(df, title_txt, group_col = NULL, pal = NULL,
         call. = FALSE
       )
     }
-    if (is.numeric(df[[group_col]])) {
-      df[[group_col]] <- factor(df[[group_col]])
+    if (length(unique(stats::na.omit(df[[group_col]]))) <= 1L) {
+      group_col <- NULL
+    } else {
+      if (!is.factor(df[[group_col]])) {
+        df[[group_col]] <- factor(df[[group_col]])
+      }
+      if (is.null(pal)) {
+        lvls <- levels(df[[group_col]])
+        if (length(lvls) <= length(.gof_default_palette)) {
+          pal <- stats::setNames(.gof_default_palette[seq_along(lvls)], lvls)
+        }
+      }
     }
   }
 
@@ -67,7 +92,11 @@ build_gof_plot <- function(df, title_txt, group_col = NULL, pal = NULL,
   }
 
   add_scale <- function(p) {
-    if (!is.null(group_col) && !is.null(pal)) p + scale_colour_manual(values = pal) else p
+    if (!is.null(group_col) && !is.null(pal)) {
+      p + scale_colour_manual(values = pal, name = group_col)
+    } else {
+      p
+    }
   }
 
   p1 <- add_scale(
