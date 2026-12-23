@@ -7,7 +7,9 @@
 [![R](https://img.shields.io/badge/R-%3E%3D%204.4-276DC3?style=flat-square)](https://www.r-project.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
-An [Agent Skills](https://agentskills.io/) package for writing, fitting, diagnosing, and reporting `nlmixr2` population PK/PD models in R — with `nlmixr2` 7.0 full-covariance `%RSE`, automatic `nlmixr2save` caching, publication-ready 2×3 GOF / `tidyvpc` / individual-fit diagnostics, and clean Quarto HTML reports.
+An [Agent Skills](https://agentskills.io/) package for population PK/PD modeling in R with `nlmixr2`. It guides coding agents through the complete pharmacometric workflow — model specification, estimation and convergence checks, caching and archiving, goodness-of-fit and VPC diagnostics, and single-file Quarto HTML reporting.
+
+Built for the latest `nlmixr2` ecosystem (7.0+), it natively supports full-covariance standard errors and %RSE across fixed effects, residual errors, and Omega terms, post-fit covariance switching, dataset- and seed-aware caching via `nlmixr2save`, native `tidyvpc` integration, and automated compartment diagrams and LaTeX model equations.
 
 ## Coverage
 
@@ -63,6 +65,12 @@ How do I write a 2-compartment model with absorption lag and combined error in n
 ## Output Showcase
 
 Generated directly from the bundled synthetic 1-compartment oral PK example (`assets/example_pk.csv`, 24 subjects, 100 / 300 mg, `WT` covariate) via `assets/report-template.qmd`.
+
+### Model Structure
+
+<p align="center">
+  <img src="docs/images/model_diagram.png" alt="One-Compartment Oral PK Model Diagram" width="520" />
+</p>
 
 ### Objective Function & Run Summary
 
