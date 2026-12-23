@@ -1,0 +1,39 @@
+name: Validate Skill
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate SKILL.md, paths, and repo hygiene
+        run: python3 .github/scripts/validate_skill.py
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Check R script syntax and example data generator
+        run: |
+          Rscript -e '
+            files <- sort(list.files("scripts", pattern = "\\.R$", full.names = TRUE))
+            stopifnot(length(files) > 0)
+            for (f in files) {
+              parse(file = f)
+              cat("[OK] Parsed:", f, "\n")
+            }
+          '
+          Rscript scripts/generate_example_data.R "${RUNNER_TEMP}/example_pk_check.csv"
+          Rscript -e '
+            df <- read.csv(file.path(Sys.getenv("RUNNER_TEMP"), "example_pk_check.csv"))
+            stopifnot(nrow(df) == 240L, length(unique(df$ID)) == 24L)
+            cat("[OK] Verified generated dataset:", nrow(df), "rows,", length(unique(df$ID)), "subjects\n")
+          '

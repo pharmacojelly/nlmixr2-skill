@@ -1,5 +1,6 @@
 # nlmixr2 Agent Skill
 
+[![Validate Skill](https://github.com/pharmacojelly/nlmixr2-skill/actions/workflows/validate-skill.yml/badge.svg)](https://github.com/pharmacojelly/nlmixr2-skill/actions/workflows/validate-skill.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-compatible-2563EB?style=flat-square)](https://agentskills.io/)
 [![nlmixr2](https://img.shields.io/badge/nlmixr2-7.0%2B-0D9488?style=flat-square)](https://nlmixr2.org/)
 [![R](https://img.shields.io/badge/R-%3E%3D%204.4-276DC3?style=flat-square)](https://www.r-project.org/)
