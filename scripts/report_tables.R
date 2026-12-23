@@ -5,6 +5,7 @@
 #   summarize_run(fit)
 #   extract_high_cor(fit, threshold = 0.7)
 #   summarize_provenance(data_file)
+#   update_run_log(fit, run_id, parent_run = NA_character_, description = "", log_path = "../../run_log.csv")
 
 summarize_dataset <- function(data, cov_cols = c("WT"), dose_col = "DOSE") {
   df <- as.data.frame(data)
@@ -158,4 +159,88 @@ summarize_provenance <- function(data_file = NA_character_) {
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
+}
+
+update_run_log <- function(fit, run_id, parent_run = NA_character_,
+                           description = "", log_path = "../../run_log.csv") {
+  obj_df <- fit$objDf
+  get_num <- function(col) {
+    if (!is.null(obj_df) && col %in% names(obj_df)) {
+      val <- suppressWarnings(as.numeric(obj_df[[col]][1L]))
+      if (length(val) == 1L && is.finite(val)) return(round(val, 3))
+    }
+    NA_real_
+  }
+
+  objf <- get_num("OBJF")
+  aic  <- get_num("AIC")
+  bic  <- get_num("BIC")
+  cond <- get_num("Condition#(Cov)")
+
+  est_val <- if (!is.null(fit$est)) as.character(fit$est)[1L] else NA_character_
+  cov_val <- if (!is.null(fit$covMethod)) as.character(fit$covMethod)[1L] else NA_character_
+  msg_val <- if (!is.null(fit$message)) paste(fit$message, collapse = "; ") else NA_character_
+  parent_val <- if (is.null(parent_run) || is.na(parent_run) || !nzchar(trimws(parent_run))) {
+    NA_character_
+  } else {
+    as.character(parent_run)[1L]
+  }
+
+  if (file.exists(log_path)) {
+    log_df <- utils::read.csv(log_path, stringsAsFactors = FALSE, check.names = FALSE)
+  } else {
+    log_df <- data.frame(
+      Run               = character(0),
+      Parent            = character(0),
+      Description       = character(0),
+      Estimator         = character(0),
+      OBJF              = numeric(0),
+      dOBJF             = numeric(0),
+      AIC               = numeric(0),
+      BIC               = numeric(0),
+      `Condition#(Cov)` = numeric(0),
+      CovMethod         = character(0),
+      Message           = character(0),
+      Updated           = character(0),
+      check.names       = FALSE,
+      stringsAsFactors  = FALSE
+    )
+  }
+
+  dobjf <- NA_real_
+  if (!is.na(parent_val) && !is.na(objf) && nrow(log_df) > 0L) {
+    idx_p <- which(log_df$Run == parent_val)
+    if (length(idx_p) >= 1L) {
+      p_objf <- suppressWarnings(as.numeric(log_df$OBJF[idx_p[1L]]))
+      if (is.finite(p_objf)) dobjf <- round(objf - p_objf, 3)
+    }
+  }
+
+  new_row <- data.frame(
+    Run               = as.character(run_id)[1L],
+    Parent            = parent_val,
+    Description       = as.character(description)[1L],
+    Estimator         = est_val,
+    OBJF              = objf,
+    dOBJF             = dobjf,
+    AIC               = aic,
+    BIC               = bic,
+    `Condition#(Cov)` = cond,
+    CovMethod         = cov_val,
+    Message           = msg_val,
+    Updated           = format(Sys.time(), "%Y-%m-%d %H:%M"),
+    check.names       = FALSE,
+    stringsAsFactors  = FALSE
+  )
+
+  idx <- which(log_df$Run == new_row$Run)
+  if (length(idx) >= 1L) {
+    log_df[idx[1L], ] <- new_row
+  } else {
+    log_df <- rbind(log_df, new_row)
+  }
+
+  dir.create(dirname(log_path), recursive = TRUE, showWarnings = FALSE)
+  utils::write.csv(log_df, log_path, row.names = FALSE)
+  invisible(log_df)
 }

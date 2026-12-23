@@ -32,7 +32,7 @@ Standard fitting and HTML reporting require only `SKILL.md` and `assets/report-t
 | `assets/example_pk.csv` | Synthetic NONMEM-format 1-cmt oral PK dataset (24 subjects, 100/300 mg, `WT`). |
 | `scripts/extract_omega_rse.R` | `extract_omega_rse(fit)`: full Omega table (`Estimate`, `BSV(CV%)`, `SE`, `%RSE`, `Shrink(SD)%`). |
 | `scripts/gof_plot.R` | `build_gof_plot()`: 2x3 equal-sized GOF figure with unified blue/orange palette. |
-| `scripts/report_tables.R` | `summarize_dataset()`, `summarize_run()`, `extract_high_cor()`, `summarize_provenance()`. |
+| `scripts/report_tables.R` | `summarize_dataset()`, `summarize_run()`, `extract_high_cor()`, `summarize_provenance()`, `update_run_log()`. |
 | `scripts/diagnostic_plots.R` | `build_eta_dist_plot()`, `build_eta_cov_plot()`, `build_indiv_fits_plot()`. |
 | `scripts/generate_example_data.R` | Reproducible base-R generator for `assets/example_pk.csv`. |
 | `references/covariance.md` | On demand: `setCov("sa"/"imp")`, `foceiControl()`/`rsControl()` covariance tuning, accessors. |
@@ -42,7 +42,7 @@ Standard fitting and HTML reporting require only `SKILL.md` and `assets/report-t
 
 ## Default workflow (fitting and reporting)
 
-Apply all four defaults when running fits, simulations, or delivering analysis results unless the user overrides them. Skip caching, archiving, and `.qmd` reporting when the user only asks a syntax question or wants a short code snippet.
+Apply all five defaults when running fits, simulations, or delivering analysis results unless the user overrides them. Skip caching, archiving, `Models/runXXX/` versioning, and `.qmd` reporting when the user only asks a syntax question or wants a short code snippet.
 
 1. **Cache every fit and simulation with `:=` in `cache/`**:
    ```r
@@ -74,6 +74,11 @@ Apply all four defaults when running fits, simulations, or delivering analysis r
    - Headings, figures, and tables only — no subjective interpretation, conclusions, or filler prose. Omit inapplicable subsections (e.g., no covariates) without filler text.
    - **GOF gotchas**: use `scripts/gof_plot.R` (`build_gof_plot()`, unified blue `#0072B2` / orange `#D55E00` palette by default, recommended export `10.8 x 7.6`; pass `group_col` only if grouping is explicitly requested). For SAEM or estimators without `CWRES`, run `fit <- addCwres(fit)` once. If building custom patchwork GOF panels, use `aspect.ratio = 1` + `coord_cartesian()`, never `coord_equal()` (which breaks equal column widths).
    - **VPC gotchas**: use `method = "tidyvpc"` (reuses `vpc_sim` for both VPC and `pred_corr = TRUE`). `tidyvpc` does not support `bins = "time"` — use `"jenks"` (default), `"ntile"`, `"equal"`, `"pretty"`, or numeric breakpoints.
+
+5. **Version each model iteration under `Models/runXXX/` and log to `run_log.csv`**:
+   - Place every model run in its own numbered folder (`Models/run001/`, `Models/run002/`, ...) with run-prefixed code and report files (`run001_model.R`, `run001_report.qmd`, `run001_report.html`) and an isolated `cache/` subfolder (`fit.zip`, `vpc_sim.rds`).
+   - Never overwrite an earlier run's directory when iterating; create the next `Models/runXXX/` folder and either adapt the parent `.qmd`/`.R` script or load `loadFit("../run001/cache/fit")` for model piping.
+   - Update the project-level `run_log.csv` via `update_run_log(fit, run_id = "run001", parent_run = NA, description = "Base 1-cmt oral PK", log_path = "../../run_log.csv")` (`scripts/report_tables.R`), which records `OBJF`, `dOBJF` vs `parent_run`, `AIC`, `BIC`, and `Condition#(Cov)` (upserting by `Run` on re-renders).
 
 ## Model anatomy
 
