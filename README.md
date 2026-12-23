@@ -8,14 +8,15 @@
 
 An [Agent Skills](https://agentskills.io/) package for writing, fitting, diagnosing, and reporting `nlmixr2` population PK/PD models in R — with `nlmixr2` 7.0 full-covariance `%RSE`, automatic `nlmixr2save` caching, publication-ready 2×3 GOF / `tidyvpc` / individual-fit diagnostics, and clean Quarto HTML reports.
 
-## Why this skill?
+## Coverage
 
-| Pain point | Without this skill | With `nlmixr2` skill |
-|------------|-------------------|----------------------|
-| **Omega & residual `%RSE`** | Reports theta SEs only or misaligns `fit$cov` indices | Uses `nlmixr2` 7.0 `covFull = TRUE` and name-aligned `extract_omega_rse(fit)` for every theta, residual SD, and Omega term |
-| **Expensive re-runs** | Uses `<-` or `saveRDS()`, re-running fits and breaking across R/package updates | Caches fits and simulations in `cache/` with `nlmixr2save` (`:=`) + stable closure wrappers, and archives via `saveFit()` |
-| **Diagnostic plots** | Uneven `coord_equal()` GOF grids, missing dose colors, or `tidyvpc` `bins = "time"` errors | Equal-sized 2×3 square GOF with automatic Okabe-Ito multi-dose coloring, cached `tidyvpc` VPC/pcVPC, ETA & outlier individual fits |
-| **Report quality** | Leaks R code/warnings into HTML and pads output with generic LLM commentary | Renders one Quarto HTML report (`echo: false`) with headings, figures, tables, model diagram, and LaTeX equations only |
+| Module | Covered features |
+|:-------|:-----------------|
+| **Model Specification (`rxode2` / `nlmixr2`)** | `ini()`/`model()` syntax, `linCmt()` & ODE systems, dosing modifiers (`f()`, `alag()`, `dur()`, `rate()`), additive/proportional/combined/lognormal error, multi-endpoint PK/PD (`DVID`), SAEM mu-referencing, and model piping |
+| **Estimation & 7.0 Full Covariance** | `FOCEi`, `SAEM`, `nlme`, and `posthoc` EBEs; `nlmixr2` 7.0 `covFull = TRUE` (`SE` / `%RSE` for fixed effects, residual SDs, and Omega variances/covariances), high-correlation checks (`\|r\| > 0.7`), and post-fit `setCov("sa" / "imp" / "r,s")` |
+| **Caching & Archiving (`nlmixr2save`)** | Dataset- and seed-aware `:=` caching in `cache/`, stable closure wrappers for `rxSolve()`/`vpcSim()`, portable text/CSV `.zip` archives (`saveFit()`/`loadFit()`), and de-identified sharing (`nlmixr2saveShare()`) |
+| **Diagnostics & VPC (`nlmixr2plot` / `tidyvpc`)** | Equal-sized 2×3 square GOF with automatic multi-dose coloring, cached `tidyvpc` VPC/pcVPC, TAD & censored BLQ VPCs (`vpcPlotTad()`, `vpcCens()`), ETA diagnostics, and representative + outlier individual fits |
+| **Diagrams, Equations & Reporting** | Compartment diagrams (`modelDiagram()`/`modelGraph()`), aligned LaTeX equations (`knit_print()`), single-file Quarto HTML reports (`assets/report-template.qmd`), plus on-demand Word/PDF and `nlmixr2rpt` export |
 
 ## Installation
 
