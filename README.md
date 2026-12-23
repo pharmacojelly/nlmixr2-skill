@@ -46,22 +46,6 @@ Copy or symlink this repository into your agent's skills directory as `nlmixr2/`
 
 </details>
 
-## Usage
-
-```text
-Fit a 1-compartment oral PK model with WT on CL to pk_data.csv using FOCEi
-and render the full Quarto HTML diagnostic report.
-```
-
-```text
-Load my archived fit, compute importance-sampling covariance with setCov("imp"),
-and generate a prediction-corrected tidyvpc plus 2x3 GOF diagnostics.
-```
-
-```text
-How do I write a 2-compartment model with absorption lag and combined error in nlmixr2?
-```
-
 ## Output Showcase
 
 Generated directly from the bundled synthetic 1-compartment oral PK example (`assets/example_pk.csv`, 24 subjects, 100 / 300 mg, `WT` covariate) via `assets/report-template.qmd`.
@@ -116,6 +100,13 @@ Generated directly from the bundled synthetic 1-compartment oral PK example (`as
 | `nlmixr2save` | `>= 0.2` | `0.2.1` |
 | `rxode2` | `>= 5.1` | `5.1.8` |
 | `tidyvpc`, `ggplot2`, `patchwork`, `knitr` | latest CRAN | — |
+
+## Maintenance & CI
+
+This skill is under active development and continuously evolving to keep pace with the latest `nlmixr2` features and releases. Two GitHub Actions workflows run automatically to keep instructions, scripts, and templates reliable:
+
+- **Validate Skill** (on every push and pull request): checks `SKILL.md` frontmatter and size, verifies all internal script, template, and asset paths, parses every R helper script, and confirms the example dataset generator runs cleanly.
+- **E2E Report** (every Monday and whenever `scripts/` or `assets/` change): installs the latest CRAN releases of the `nlmixr2` modeling stack and Quarto CLI on a fresh runner, then renders `assets/report-template.qmd` end-to-end to catch upstream API changes early.
 
 ## License
 
