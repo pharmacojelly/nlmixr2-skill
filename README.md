@@ -72,32 +72,9 @@ Generated directly from the bundled synthetic 1-compartment oral PK example (`as
   <img src="docs/images/model_diagram.png" alt="One-Compartment Oral PK Model Diagram" width="520" />
 </p>
 
-### Objective Function & Run Summary
+### Objective Function
 
-| Estimator | OBJF | AIC | BIC | Log-likelihood | Condition#(Cov) | Condition#(Cor) | CovMethod |
-|:----------|-----:|----:|----:|---------------:|----------------:|----------------:|:----------|
-| FOCEi | -252.811 | 162.171 | 192.548 | -72.085 | 6893.827 | 12.892 | `r,s (full)` |
-
-### Parameter Estimates
-
-**Fixed Effects** (`fit$parFixedDf`)
-
-| Term | Parameter | Estimate | SE | %RSE | Back-transformed | 95% CI | BSV (CV%) | Shrink (SD)% |
-|:-----|:----------|---------:|---:|-----:|-----------------:|-------:|----------:|-------------:|
-| `tka` | log Ka (1/h) | 0.242 | 0.060 | 24.7 | 1.273 | [1.133, 1.431] | 27.5 | 5.4 |
-| `tcl` | log CL (L/h) | 1.135 | 0.056 | 4.9 | 3.111 | [2.790, 3.469] | 23.0 | 0.1 |
-| `tv` | log V (L) | 3.567 | 0.060 | 1.7 | 35.424 | [31.523, 39.807] | 29.1 | 0.2 |
-| `covWtCl` | WT power on CL | 0.538 | 0.271 | 50.5 | 0.538 | [0.006, 1.069] | — | — |
-| `prop.sd` | Proportional error | 0.089 | 0.005 | 5.4 | 0.089 | [0.079, 0.098] | — | — |
-| `add.sd` | Additive error (mg/L) | 0.021 | 0.012 | 58.7 | 0.021 | [-0.003, 0.044] | — | — |
-
-**Random Effects — Full Omega Covariance** (`extract_omega_rse(fit)`)
-
-| Parameter | Scale | Estimate | BSV (CV%) | SE | %RSE | Shrink (SD)% |
-|:----------|:------|---------:|----------:|---:|-----:|-------------:|
-| `om.eta.ka` | Variance | 0.0727 | 27.45 | 0.0246 | 33.80 | 5.38 |
-| `om.eta.cl` | Variance | 0.0517 | 23.04 | 0.0128 | 24.78 | 0.13 |
-| `om.eta.v` | Variance | 0.0815 | 29.13 | 0.0189 | 23.24 | 0.20 |
+![Objective Function](docs/images/ofv.png)
 
 ### Goodness-of-Fit (2×3 Equal-Sized)
 
@@ -115,6 +92,14 @@ Generated directly from the bundled synthetic 1-compartment oral PK example (`as
     </td>
   </tr>
 </table>
+
+### Parameter Estimates
+
+![Fixed Effects Parameter Estimates](docs/images/fixed_effects.png)
+
+### Random Effects (Full Omega Covariance)
+
+![Random Effects Full Omega Covariance](docs/images/random_effects.png)
 
 ## Requirements & Tested Versions
 
