@@ -31,7 +31,7 @@ Standard fitting and HTML reporting require only `SKILL.md` and `assets/report-t
 | `assets/report-template.qmd` | Single source of truth for the default 9-section Quarto HTML report. |
 | `assets/example_pk.csv` | Synthetic NONMEM-format 1-cmt oral PK dataset (24 subjects, 100/300 mg, `WT`). |
 | `scripts/extract_omega_rse.R` | `extract_omega_rse(fit)`: full Omega table (`Estimate`, `BSV(CV%)`, `SE`, `%RSE`, `Shrink(SD)%`). |
-| `scripts/gof_plot.R` | `build_gof_plot()`: 2x3 equal-sized GOF figure with automatic multi-dose `DOSE` coloring. |
+| `scripts/gof_plot.R` | `build_gof_plot()`: 2x3 equal-sized GOF figure with unified blue/orange palette. |
 | `scripts/report_tables.R` | `summarize_dataset()`, `summarize_run()`, `extract_high_cor()`, `summarize_provenance()`. |
 | `scripts/diagnostic_plots.R` | `build_eta_dist_plot()`, `build_eta_cov_plot()`, `build_indiv_fits_plot()`. |
 | `scripts/generate_example_data.R` | Reproducible base-R generator for `assets/example_pk.csv`. |
@@ -50,7 +50,7 @@ Apply all four defaults when running fits, simulations, or delivering analysis r
    options(nlmixr2save.dir = "cache")
    dir.create("cache", showWarnings = FALSE)
 
-   # Keep DOSE whenever multiple dose cohorts exist so GOF/diagnostics color by dose
+   # Keep DOSE whenever multiple dose cohorts exist for ETA and individual-fit diagnostics
    fit := nlmixr2(
      one.cmt, pk_data, est = "focei",
      control = foceiControl(print = 0),
@@ -72,7 +72,7 @@ Apply all four defaults when running fits, simulations, or delivering analysis r
 4. **Render one Quarto `.qmd` to HTML**: start from `assets/report-template.qmd` (which implements all 9 default sections) and run `quarto render report.qmd --to html` (or `quarto::quarto_render("report.qmd")`).
    - YAML options: `format: html`, `echo: false`, `warning: false`, `message: false`; put setup/fitting/caching inside `#| include: false`.
    - Headings, figures, and tables only — no subjective interpretation, conclusions, or filler prose. Omit inapplicable subsections (e.g., no covariates) without filler text.
-   - **GOF gotchas**: use `scripts/gof_plot.R` (`build_gof_plot(..., group_col = "auto")`, recommended export `10.8 x 7.6`). For SAEM or estimators without `CWRES`, run `fit <- addCwres(fit)` once. If building custom patchwork GOF panels, use `aspect.ratio = 1` + `coord_cartesian()`, never `coord_equal()` (which breaks equal column widths).
+   - **GOF gotchas**: use `scripts/gof_plot.R` (`build_gof_plot()`, unified blue `#0072B2` / orange `#D55E00` palette by default, recommended export `10.8 x 7.6`; pass `group_col` only if grouping is explicitly requested). For SAEM or estimators without `CWRES`, run `fit <- addCwres(fit)` once. If building custom patchwork GOF panels, use `aspect.ratio = 1` + `coord_cartesian()`, never `coord_equal()` (which breaks equal column widths).
    - **VPC gotchas**: use `method = "tidyvpc"` (reuses `vpc_sim` for both VPC and `pred_corr = TRUE`). `tidyvpc` does not support `bins = "time"` — use `"jenks"` (default), `"ntile"`, `"equal"`, `"pretty"`, or numeric breakpoints.
 
 ## Model anatomy

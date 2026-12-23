@@ -48,7 +48,7 @@ one.cmt <- function() {
   })
 }
 
-# Keep DOSE when multiple dose cohorts exist so GOF and diagnostics stratify by dose
+# Keep DOSE when multiple dose cohorts exist for ETA and individual-fit diagnostics
 fit := nlmixr2(
   one.cmt, pk_data, est = "focei",
   control = foceiControl(print = 0),
@@ -122,7 +122,6 @@ knitr::kable(obj_tbl, digits = 3)
 build_gof_plot(
   df        = fit,
   title_txt = "One-Compartment Oral PK - GOF",
-  group_col = "auto",
   xlab_time = "Time (h)",
   dv_unit   = "mg/L"
 )

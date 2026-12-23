@@ -15,7 +15,7 @@ An [Agent Skills](https://agentskills.io/) package for writing, fitting, diagnos
 | **Model Specification (`rxode2` / `nlmixr2`)** | `ini()`/`model()` syntax, `linCmt()` & ODE systems, dosing modifiers (`f()`, `alag()`, `dur()`, `rate()`), additive/proportional/combined/lognormal error, multi-endpoint PK/PD (`DVID`), SAEM mu-referencing, and model piping |
 | **Estimation & 7.0 Full Covariance** | `FOCEi`, `SAEM`, `nlme`, and `posthoc` EBEs; `nlmixr2` 7.0 `covFull = TRUE` (`SE` / `%RSE` for fixed effects, residual SDs, and Omega variances/covariances), high-correlation checks (`\|r\| > 0.7`), and post-fit `setCov("sa" / "imp" / "r,s")` |
 | **Caching & Archiving (`nlmixr2save`)** | Dataset- and seed-aware `:=` caching in `cache/`, stable closure wrappers for `rxSolve()`/`vpcSim()`, portable text/CSV `.zip` archives (`saveFit()`/`loadFit()`), and de-identified sharing (`nlmixr2saveShare()`) |
-| **Diagnostics & VPC (`nlmixr2plot` / `tidyvpc`)** | Equal-sized 2×3 square GOF with automatic multi-dose coloring, cached `tidyvpc` VPC/pcVPC, TAD & censored BLQ VPCs (`vpcPlotTad()`, `vpcCens()`), ETA diagnostics, and representative + outlier individual fits |
+| **Diagnostics & VPC (`nlmixr2plot` / `tidyvpc`)** | Equal-sized 2×3 square GOF (unified blue/orange palette), cached `tidyvpc` VPC/pcVPC, TAD & censored BLQ VPCs (`vpcPlotTad()`, `vpcCens()`), ETA diagnostics, and representative + outlier individual fits |
 | **Diagrams, Equations & Reporting** | Compartment diagrams (`modelDiagram()`/`modelGraph()`), aligned LaTeX equations (`knit_print()`), single-file Quarto HTML reports (`assets/report-template.qmd`), plus on-demand Word/PDF and `nlmixr2rpt` export |
 
 ## Installation
@@ -52,7 +52,7 @@ and render the full Quarto HTML diagnostic report.
 
 ```text
 Load my archived fit, compute importance-sampling covariance with setCov("imp"),
-and generate a prediction-corrected tidyvpc plus 2x3 GOF colored by DOSE.
+and generate a prediction-corrected tidyvpc plus 2x3 GOF diagnostics.
 ```
 
 ```text
@@ -90,7 +90,7 @@ Generated directly from the bundled synthetic 1-compartment oral PK example (`as
 | `om.eta.cl` | Variance | 0.0517 | 23.04 | 0.0128 | 24.78 | 0.13 |
 | `om.eta.v` | Variance | 0.0815 | 29.13 | 0.0189 | 23.24 | 0.20 |
 
-### Goodness-of-Fit (2×3 Equal-Sized, Auto Multi-Dose Coloring)
+### Goodness-of-Fit (2×3 Equal-Sized)
 
 ![2x3 Goodness-of-Fit Diagnostics](docs/images/gof.png)
 

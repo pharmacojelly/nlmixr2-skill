@@ -3,8 +3,8 @@
 # Uses aspect.ratio = 1 + coord_cartesian() (never coord_equal()) so columns 1-2
 # stay identical in size to column 3 under patchwork, and straight linear trend
 # lines (method = "lm", se = FALSE) instead of oscillating LOESS curves.
-# With group_col = "auto" (default), multi-dose datasets are colored by DOSE
-# automatically and single-dose datasets stay ungrouped.
+# Defaults to a unified blue (#0072B2) + orange (#D55E00) palette across all 6
+# panels; pass `group_col = "DOSE"` (or another column) to color by group.
 
 library(ggplot2)
 
@@ -21,9 +21,10 @@ theme_gof <- theme_bw(base_size = 10.5) +
   "#56B4E9", "#D55E00", "#7F7F7F", "#000000"
 )
 
-build_gof_plot <- function(df, title_txt, group_col = "auto", pal = NULL,
+build_gof_plot <- function(df, title_txt, group_col = NULL, pal = NULL,
                            time_col = "TIME", xlab_time = "Time",
-                           dv_unit = "", trend_col = "#CC0000") {
+                           dv_unit = "", point_col = "#0072B2",
+                           trend_col = "#D55E00") {
   df <- as.data.frame(df)
   if ("EVID" %in% names(df)) {
     df <- df[df$EVID == 0, , drop = FALSE]
@@ -99,10 +100,18 @@ build_gof_plot <- function(df, title_txt, group_col = "auto", pal = NULL,
     }
   }
 
+  pt_layer <- function() {
+    if (!is.null(group_col)) {
+      geom_point(shape = 1, size = 1.9, stroke = 0.85, alpha = 0.9)
+    } else {
+      geom_point(shape = 1, size = 1.9, stroke = 0.85, alpha = 0.9, colour = point_col)
+    }
+  }
+
   p1 <- add_scale(
     ggplot(df, pt_aes("PRED", "DV")) +
       geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey45") +
-      geom_point(shape = 1, size = 1.9, stroke = 0.85, alpha = 0.9) +
+      pt_layer() +
       geom_smooth(aes(group = 1), method = "lm", se = FALSE,
                   colour = trend_col, linewidth = 0.75) +
       coord_cartesian(xlim = lim_tv, ylim = lim_tv) +
@@ -114,7 +123,7 @@ build_gof_plot <- function(df, title_txt, group_col = "auto", pal = NULL,
   p2 <- add_scale(
     ggplot(df, pt_aes("IPRED", "DV")) +
       geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "grey45") +
-      geom_point(shape = 1, size = 1.9, stroke = 0.85, alpha = 0.9) +
+      pt_layer() +
       geom_smooth(aes(group = 1), method = "lm", se = FALSE,
                   colour = trend_col, linewidth = 0.75) +
       coord_cartesian(xlim = lim_tv, ylim = lim_tv) +
@@ -127,7 +136,7 @@ build_gof_plot <- function(df, title_txt, group_col = "auto", pal = NULL,
     ggplot(df, pt_aes(time_col, "CWRES")) +
       geom_hline(yintercept = 0, colour = "grey35", linewidth = 0.5) +
       geom_hline(yintercept = c(-2, 2), linetype = 2, colour = "grey55") +
-      geom_point(shape = 1, size = 1.9, stroke = 0.85, alpha = 0.9) +
+      pt_layer() +
       geom_smooth(aes(group = 1), method = "lm", se = FALSE,
                   colour = trend_col, linewidth = 0.75) +
       coord_cartesian(ylim = c(-lim_cw, lim_cw)) +
@@ -139,7 +148,7 @@ build_gof_plot <- function(df, title_txt, group_col = "auto", pal = NULL,
     ggplot(df, pt_aes("PRED", "CWRES")) +
       geom_hline(yintercept = 0, colour = "grey35", linewidth = 0.5) +
       geom_hline(yintercept = c(-2, 2), linetype = 2, colour = "grey55") +
-      geom_point(shape = 1, size = 1.9, stroke = 0.85, alpha = 0.9) +
+      pt_layer() +
       geom_smooth(aes(group = 1), method = "lm", se = FALSE,
                   colour = trend_col, linewidth = 0.75) +
       coord_cartesian(ylim = c(-lim_cw, lim_cw)) +
