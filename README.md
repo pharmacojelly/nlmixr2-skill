@@ -1,6 +1,7 @@
 # nlmixr2 Agent Skill
 
 [![Validate Skill](https://github.com/pharmacojelly/nlmixr2-skill/actions/workflows/validate-skill.yml/badge.svg)](https://github.com/pharmacojelly/nlmixr2-skill/actions/workflows/validate-skill.yml)
+[![E2E Report](https://github.com/pharmacojelly/nlmixr2-skill/actions/workflows/e2e-report.yml/badge.svg)](https://github.com/pharmacojelly/nlmixr2-skill/actions/workflows/e2e-report.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-compatible-2563EB?style=flat-square)](https://agentskills.io/)
 [![nlmixr2](https://img.shields.io/badge/nlmixr2-7.0%2B-0D9488?style=flat-square)](https://nlmixr2.org/)
 [![R](https://img.shields.io/badge/R-%3E%3D%204.4-276DC3?style=flat-square)](https://www.r-project.org/)
@@ -10,13 +11,13 @@ An [Agent Skills](https://agentskills.io/) package for writing, fitting, diagnos
 
 ## Coverage
 
-| Module | Covered features |
-|:-------|:-----------------|
-| **Model Specification (`rxode2` / `nlmixr2`)** | `ini()`/`model()` syntax, `linCmt()` & ODE systems, dosing modifiers (`f()`, `alag()`, `dur()`, `rate()`), additive/proportional/combined/lognormal error, multi-endpoint PK/PD (`DVID`), SAEM mu-referencing, and model piping |
-| **Estimation & 7.0 Full Covariance** | `FOCEi`, `SAEM`, `nlme`, and `posthoc` EBEs; `nlmixr2` 7.0 `covFull = TRUE` (`SE` / `%RSE` for fixed effects, residual SDs, and Omega variances/covariances), high-correlation checks (`\|r\| > 0.7`), and post-fit `setCov("sa" / "imp" / "r,s")` |
-| **Caching & Archiving (`nlmixr2save`)** | Dataset- and seed-aware `:=` caching in `cache/`, stable closure wrappers for `rxSolve()`/`vpcSim()`, portable text/CSV `.zip` archives (`saveFit()`/`loadFit()`), and de-identified sharing (`nlmixr2saveShare()`) |
-| **Diagnostics & VPC (`nlmixr2plot` / `tidyvpc`)** | Equal-sized 2×3 square GOF (unified blue/orange palette), cached `tidyvpc` VPC/pcVPC, TAD & censored BLQ VPCs (`vpcPlotTad()`, `vpcCens()`), ETA diagnostics, and representative + outlier individual fits |
-| **Diagrams, Equations & Reporting** | Compartment diagrams (`modelDiagram()`/`modelGraph()`), aligned LaTeX equations (`knit_print()`), single-file Quarto HTML reports (`assets/report-template.qmd`), plus on-demand Word/PDF and `nlmixr2rpt` export |
+| Task | What it covers | Packages |
+|:-----|:---------------|:---------|
+| **Model specification** | Author and modify compartment and ODE PK/PD models, dosing and absorption modifiers, residual error models, multi-endpoint data, covariates, and model piping | [`nlmixr2`](https://nlmixr2.github.io/nlmixr2/), [`rxode2`](https://nlmixr2.github.io/rxode2/) |
+| **Estimation & covariance** | Fit models with FOCEi, SAEM, nlme, and posthoc EBEs; compute 7.0 full-covariance standard errors and %RSE across fixed effects, residual errors, and Omega terms; screen high parameter correlations and switch covariance methods post-fit | [`nlmixr2`](https://nlmixr2.github.io/nlmixr2/), [`nlmixr2est`](https://nlmixr2.github.io/nlmixr2est/) |
+| **Caching & archiving** | Cache expensive fits and stochastic simulations with dataset- and seed-aware invalidation, archive portable text and CSV bundles, and share fits without subject data | [`nlmixr2save`](https://nlmixr2.github.io/nlmixr2save/) |
+| **Diagnostics & VPC** | Build equal-sized 2×3 goodness-of-fit grids, standard and prediction-corrected VPCs, time-after-dose and censored BLQ VPCs, ETA distributions, covariate diagnostics, and individual fits | [`nlmixr2plot`](https://nlmixr2.github.io/nlmixr2plot/), [`tidyvpc`](https://github.com/ronkeizer/tidyvpc), [`ggplot2`](https://ggplot2.tidyverse.org/), [`patchwork`](https://patchwork.data-imaginist.com/) |
+| **Diagrams, equations & reporting** | Generate compartment diagrams and aligned LaTeX model equations directly from fitted models into single-file Quarto HTML reports, with optional Word, PDF, and presentation export | [`nlmixr2plot`](https://nlmixr2.github.io/nlmixr2plot/), [`nlmixr2extra`](https://nlmixr2.github.io/nlmixr2extra/), [`knitr`](https://yihui.org/knitr/), [Quarto](https://quarto.org/) |
 
 ## Installation
 

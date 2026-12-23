@@ -1,0 +1,57 @@
+name: E2E Report
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'assets/**'
+      - '.github/workflows/e2e-report.yml'
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'assets/**'
+      - '.github/workflows/e2e-report.yml'
+  workflow_dispatch:
+
+jobs:
+  e2e-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Install nlmixr2 modeling stack (CRAN binaries)
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::nlmixr2
+            any::nlmixr2save
+            any::tidyvpc
+            any::ggplot2
+            any::patchwork
+            any::knitr
+            any::rmarkdown
+
+      - name: Render report-template.qmd end-to-end
+        run: |
+          WORK_DIR="${RUNNER_TEMP}/e2e-report"
+          mkdir -p "${WORK_DIR}"
+          cp assets/example_pk.csv "${WORK_DIR}/example_pk.csv"
+          sed "s|\.\./scripts/|${GITHUB_WORKSPACE}/scripts/|g" assets/report-template.qmd > "${WORK_DIR}/report.qmd"
+          cd "${WORK_DIR}"
+          quarto render report.qmd --to html
+          test -s report.html
+          test -s cache/fit.zip
+          test -s cache/vpc_sim.rds
+          echo "[OK] E2E report rendered and cache artifacts verified."
